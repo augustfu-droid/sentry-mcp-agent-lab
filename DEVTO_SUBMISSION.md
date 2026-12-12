@@ -17,9 +17,13 @@ The repository ships with two deterministic, reproducible modes (`--mode broken`
 
 ## Demo
 
-- **Reproducible CLI Benchmark**: `git clone https://github.com/augustfu-droid/sentry-mcp-agent-lab && cd sentry-mcp-agent-lab && npm install && npm run benchmark:both`
-- **Live Companion Studio & Tools**: [Kestrel DevTools](https://kestreldevtools.site/) (`agent-usage-radar`, `tokenguard-mcp`, `mcp-bloat`)
-- *[TODO before publishing: paste short 60–90s YouTube / Loom walkthrough URL showing live Sentry AI Agents Dashboard + AI Spans Waterfall]*
+- **One-Command Reproducible Benchmark (Zero LLM Cost Replay + Live Sentry Tracing)**:
+  ```bash
+  git clone https://github.com/augustfu-droid/sentry-mcp-agent-lab.git
+  cd sentry-mcp-agent-lab && npm install && npm test
+  SENTRY_DSN="<your-sentry-dsn>" npm run benchmark:both
+  ```
+- **Live Companion Studio & Tools**: [Kestrel DevTools](https://kestreldevtools.site/) ([`agent-usage-radar`](https://github.com/augustfu-droid/agent-usage-radar), [`tokenguard-mcp`](https://github.com/augustfu-droid/tokenguard-mcp), [`mcp-bloat`](https://github.com/augustfu-droid/mcp-bloat))
 
 ## Code
 
@@ -65,14 +69,26 @@ I instrumented the agent with `@sentry/node` (`tracesSampleRate: 1.0`, `sendDefa
 
 ## Traces and Screenshots
 
-> **Action required before publishing**: Paste your free Sentry project `SENTRY_DSN`, run `SENTRY_DSN=... npm run benchmark:both`, and drop the 3 real Sentry screenshots below:
+All screenshots below were captured directly from our live Sentry `Explore → Agents` dashboard and `Agent Activity → Timeline` inspector on project `sentry-mcp-agent-lab` (`claude-sonnet-4`, 6 full agent runs, 27 tool calls):
 
-1. **Sentry Dashboards → AI Agents (Overview / Models / Tools)** — showing `kestrel-repo-auditor-broken` vs. `kestrel-repo-auditor-fixed` side-by-side token & tool-call drop:
-   `![Sentry AI Agents Dashboard Overview](TODO_UPLOAD_SCREENSHOT_1)`
-2. **Sentry AI Spans Waterfall (`broken` vs. `fixed`)** — highlighting the 4-turn silent `audit_mcp_config` retry storm vs. the clean 3-turn fixed waterfall:
-   `![Sentry AI Spans Waterfall Broken vs Fixed](TODO_UPLOAD_SCREENSHOT_2)`
-3. **Sentry Conversations View** — inspecting the exact tool inputs/outputs and recovered `3/3` MCP security findings:
-   `![Sentry Conversations View](TODO_UPLOAD_SCREENSHOT_3)`
+### 1. Sentry Explore → Agents Overview & Conversations (`$0.272` vs. `<$0.01`)
+Side-by-side comparison of 3 `kestrel-repo-auditor-broken` runs (`6` messages, `$0.272` each) and 3 `kestrel-repo-auditor-fixed` runs (`3` messages, `<$0.01` each), plus tool call distribution (`audit_mcp_config`: 15 calls vs. `scan_repo_context` / `audit_ai_rules`: 6 calls each):
+
+![Sentry Explore Agents Overview and Conversations](https://raw.githubusercontent.com/augustfu-droid/sentry-mcp-agent-lab/main/media/sentry-ai-overview.png)
+
+### 2. Sentry Agent Activity → Timeline (`broken` 4-Turn Retry Storm & 41K Lockfile Dump)
+Inside trace `658acbb1c8ce4633944ef3ee6727abc7`, Sentry's AI Spans view immediately exposes:
+- `kestrel-repo-auditor-broken` burning **`87K / $0.272`** across `1.58s`,
+- The `41K / $0.126` first turn (`21%` context utilization) caused by dumping raw `package-lock.json` plus a volatile `Current timestamp` / `Run nonce` inside the System prompt,
+- **4 consecutive `audit_mcp_config` (`45 B`) + `claude-sonnet-4 chat` (`10.2K / $0.0321`) retry loops** caused by the silent `{ ok: true, findings: [] }` tool lie,
+- And directly underneath, `kestrel-repo-auditor-fixed` completing in **`1.6K / <$0.01`** (`781.96ms`):
+
+![Sentry Agent Activity Timeline Broken vs Fixed](https://raw.githubusercontent.com/augustfu-droid/sentry-mcp-agent-lab/main/media/sentry-trace-broken.png)
+
+### 3. Sentry Span Inspector (`fixed` Static Prefix & 3/3 Recovered MCP Security Findings)
+Inspecting `claude-sonnet-4 · chat` (`389 in + 118 out = 507 total`, `<$0.01`, `0%` context utilization) under `kestrel-repo-auditor-fixed` confirms the byte-identical static System prompt (zero timestamp/nonce) and all **3 recovered MCP vulnerabilities** (`unpinned-npx`, `plaintext-http-mcp`, `hardcoded-secret`):
+
+![Sentry Fixed Span Inspector Showing Recovered MCP Findings](https://raw.githubusercontent.com/augustfu-droid/sentry-mcp-agent-lab/main/media/sentry-trace-fixed.png)
 
 ## Bonus
 
