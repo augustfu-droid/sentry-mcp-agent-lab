@@ -1,0 +1,33 @@
+{
+  "name": "sentry-mcp-agent-lab",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Reproducible MCP Repo Security & Cost Auditor Agent instrumented with Sentry AI Agent Tracing — exposing & fixing 4 real agent pathologies (MCP schema bloat, prompt-cache busting, silent tool retry loops, and uncompressed context dumps).",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "run:broken": "node src/run-benchmark.mjs --mode broken",
+    "run:fixed": "node src/run-benchmark.mjs --mode fixed",
+    "benchmark:both": "node src/run-benchmark.mjs --mode both"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "sentry",
+    "ai-agents",
+    "mcp",
+    "observability",
+    "opentelemetry",
+    "llm-cost",
+    "tokenguard"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/augustfu-droid/sentry-mcp-agent-lab.git"
+  },
+  "homepage": "https://github.com/augustfu-droid/sentry-mcp-agent-lab",
+  "dependencies": {
+    "@sentry/node": "^11.27.0"
+  }
+}
