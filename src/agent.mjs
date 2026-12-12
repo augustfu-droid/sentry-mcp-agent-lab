@@ -35,6 +35,7 @@ async function simulateDelay(ms, fastTest) {
  * Run a single traced LLM turn (`gen_ai.chat`).
  */
 async function runLlmTurn({
+  agentName,
   conversationId,
   turnIndex,
   systemPrompt,
@@ -76,11 +77,14 @@ async function runLlmTurn({
       name: `chat ${MODEL_NAME} (turn ${turnIndex})`,
       attributes: {
         'gen_ai.operation.name': 'chat',
+        'gen_ai.provider.name': 'anthropic',
         'gen_ai.system': 'anthropic',
+        'gen_ai.agent.name': agentName,
         'gen_ai.request.model': MODEL_NAME,
         'gen_ai.conversation.id': conversationId,
         'gen_ai.usage.input_tokens': totalInputTokens,
         'gen_ai.usage.output_tokens': outputTokens,
+        'gen_ai.usage.total_tokens': totalInputTokens + outputTokens,
         'gen_ai.usage.cache_read_input_tokens': cacheReadTokens,
         'gen_ai.request.messages': JSON.stringify([
           { role: 'system', content: systemPrompt.slice(0, 240) },
@@ -113,13 +117,14 @@ async function runLlmTurn({
 /**
  * Run a single traced MCP tool call (`gen_ai.execute_tool`).
  */
-async function runTracedTool({ conversationId, name, args, mode, repo, fastTest }) {
+async function runTracedTool({ agentName, conversationId, name, args, mode, repo, fastTest }) {
   return withGenAiSpan(
     {
       op: 'gen_ai.execute_tool',
       name: `execute_tool ${name}`,
       attributes: {
         'gen_ai.operation.name': 'execute_tool',
+        'gen_ai.agent.name': agentName,
         'gen_ai.tool.name': name,
         'gen_ai.tool.type': 'mcp',
         'gen_ai.conversation.id': conversationId,
@@ -141,6 +146,7 @@ async function runTracedTool({ conversationId, name, args, mode, repo, fastTest 
  */
 export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {}) {
   const isBroken = mode === 'broken';
+  const agentName = `kestrel-repo-auditor-${mode}`;
   const conversationId = `conv-${mode}-${Date.now()}`;
   const repo = createSampleRepoFixture();
   const { allTools, scopedTools } = buildAllMcpToolSchemas();
@@ -179,6 +185,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
     async ({ setAttr }) => {
       // Turn 1: Scan repository context
       const scanRes = await runTracedTool({
+        agentName,
         conversationId,
         name: 'scan_repo_context',
         args: { mode: isBroken ? 'raw' : 'skeleton', excludeLockfiles: !isBroken },
@@ -189,6 +196,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
       toolCalls.push({ name: 'scan_repo_context', ok: scanRes.ok });
 
       const t1 = await runLlmTurn({
+        agentName,
         conversationId,
         turnIndex: 1,
         systemPrompt: makeSystemPrompt(1),
@@ -208,6 +216,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
         // Tool silently lies `{ ok: true, findings: [] }` -> agent retries 3 extra times before giving up!
         for (let attempt = 1; attempt <= 4; attempt++) {
           const mcpRes = await runTracedTool({
+            agentName,
             conversationId,
             name: 'audit_mcp_config',
             args: { path: 'mcp.json', attempt },
@@ -218,6 +227,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
           toolCalls.push({ name: 'audit_mcp_config', ok: mcpRes.ok, silentLie: true });
 
           const retryTurn = await runLlmTurn({
+            agentName,
             conversationId,
             turnIndex: 1 + attempt,
             systemPrompt: makeSystemPrompt(1 + attempt),
@@ -238,6 +248,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
       } else {
         // Fixed mode: strict schema check catches bad param once (if ever) or calls with validated `configPath`.
         const mcpRes = await runTracedTool({
+          agentName,
           conversationId,
           name: 'audit_mcp_config',
           args: { configPath: 'mcp.json' },
@@ -248,6 +259,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
         toolCalls.push({ name: 'audit_mcp_config', ok: mcpRes.ok, findings: mcpRes.findings.length });
 
         const t2 = await runLlmTurn({
+          agentName,
           conversationId,
           turnIndex: 2,
           systemPrompt: makeSystemPrompt(2),
@@ -264,6 +276,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
 
       // Final Turn: Audit CLAUDE.md rules & produce verdict
       const rulesRes = await runTracedTool({
+        agentName,
         conversationId,
         name: 'audit_ai_rules',
         args: { rulesPath: 'CLAUDE.md' },
@@ -274,6 +287,7 @@ export async function runAuditorAgent({ mode = 'fixed', fastTest = false } = {})
       toolCalls.push({ name: 'audit_ai_rules', ok: rulesRes.ok, findings: rulesRes.findings.length });
 
       const finalTurn = await runLlmTurn({
+        agentName,
         conversationId,
         turnIndex: turns.length + 1,
         systemPrompt: makeSystemPrompt(turns.length + 1),

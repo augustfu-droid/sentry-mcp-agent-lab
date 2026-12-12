@@ -44,9 +44,18 @@ test('broken vs fixed mode achieves >=60% token, >=50% latency, >=70% cost reduc
   const chatSpans = spans.filter((s) => s.op === 'gen_ai.chat');
   assert.equal(chatSpans.length, 9); // 6 broken + 3 fixed
   for (const s of chatSpans) {
+    assert.equal(s.attributes['gen_ai.provider.name'], 'anthropic');
+    assert.ok(s.attributes['gen_ai.agent.name']);
     assert.ok(s.attributes['gen_ai.request.model']);
     assert.ok(Number(s.attributes['gen_ai.usage.input_tokens']) > 0);
     assert.ok(Number(s.attributes['gen_ai.usage.output_tokens']) > 0);
+    assert.ok(Number(s.attributes['gen_ai.usage.total_tokens']) > 0);
+  }
+  const toolSpans = spans.filter((s) => s.op === 'gen_ai.execute_tool');
+  assert.equal(toolSpans.length, 9);
+  for (const s of toolSpans) {
+    assert.ok(s.attributes['gen_ai.agent.name']);
+    assert.ok(s.attributes['gen_ai.tool.name']);
   }
 });
 
