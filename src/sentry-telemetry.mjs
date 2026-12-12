@@ -20,12 +20,18 @@ export function initSentryTelemetry({
 } = {}) {
   if (initialized) return { enabled: Boolean(dsn) };
   if (dsn) {
+    const useFetch = Boolean(
+      (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) &&
+      typeof Sentry.makeFetchTransport === 'function',
+    );
     Sentry.init({
       dsn,
       environment,
       release,
       tracesSampleRate: 1.0,
       sendDefaultPii: false,
+      debug: process.env.SENTRY_DEBUG === '1',
+      ...(useFetch ? { transport: Sentry.makeFetchTransport } : {}),
     });
   }
   initialized = true;
