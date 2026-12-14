@@ -4,6 +4,19 @@
 
 ![Sentry MCP Agent Lab — Broken vs Fixed Trace Benchmark](./media/sentry-challenge-cover.png)
 
+## Demo
+
+- **Live Interactive Demo & 90s Video Walkthrough**: [https://augustfu-droid.github.io/sentry-mcp-agent-lab/](https://augustfu-droid.github.io/sentry-mcp-agent-lab/)
+- **Direct HD Video (1280×720 MP4)**: [https://augustfu-droid.github.io/sentry-mcp-agent-lab/media/sentry-demo.mp4](https://augustfu-droid.github.io/sentry-mcp-agent-lab/media/sentry-demo.mp4)
+
+![Kestrel Repo Auditor Live CLI and Sentry Trace Demo](https://raw.githubusercontent.com/augustfu-droid/sentry-mcp-agent-lab/main/media/sentry-demo-preview.gif)
+
+- **One-Command Local CLI Replay**:
+  ```bash
+  npm install && npm test
+  SENTRY_DSN="https://<key>@o0.ingest.sentry.io/<project>" npm run benchmark:both
+  ```
+
 ## 4 Real Agent Pathologies Exposed & Fixed
 
 | Pathology | Broken Mode (`--mode broken`) | Fixed Mode (`--mode fixed`) |

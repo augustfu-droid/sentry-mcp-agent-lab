@@ -17,7 +17,12 @@ The repository ships with two deterministic, reproducible modes (`--mode broken`
 
 ## Demo
 
-- **One-Command Reproducible Benchmark (Zero LLM Cost Replay + Live Sentry Tracing)**:
+- **Live Interactive Demo & 90s Video Walkthrough**: [https://augustfu-droid.github.io/sentry-mcp-agent-lab/](https://augustfu-droid.github.io/sentry-mcp-agent-lab/) (interactive side-by-side OpenTelemetry GenAI Trace Waterfall Explorer + live Zero-Echo MCP & AI Rule Scanner playground)
+- **Direct HD Video (1280×720 MP4)**: [https://augustfu-droid.github.io/sentry-mcp-agent-lab/media/sentry-demo.mp4](https://augustfu-droid.github.io/sentry-mcp-agent-lab/media/sentry-demo.mp4)
+
+![Kestrel Repo Auditor Live CLI and Sentry Trace Demo](https://raw.githubusercontent.com/augustfu-droid/sentry-mcp-agent-lab/main/media/sentry-demo-preview.gif)
+
+- **One-Command Local CLI Replay (Zero LLM Cost + Live Sentry Tracing)**:
   ```bash
   git clone https://github.com/augustfu-droid/sentry-mcp-agent-lab.git
   cd sentry-mcp-agent-lab && npm install && npm test
